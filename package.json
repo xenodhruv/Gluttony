@@ -1,0 +1,16 @@
+{
+  "name": "gluttony",
+  "private": true,
+  "description": "Autonomous slither.io bot: a Chrome extension and userscript that eats, hunts and escapes by itself.",
+  "keywords": ["slither.io", "slither.io bot", "game bot", "userscript", "chrome extension"],
+  "homepage": "https://github.com/xenodhruv/Gluttony",
+  "repository": "github:xenodhruv/Gluttony",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/adapter.test.js && node test/learn.test.js",
+    "bench": "node sim/bench.js --live --seeds 24",
+    "live": "node test/live.js --ext --secs 60"
+  }
+}

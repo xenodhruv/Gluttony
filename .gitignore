@@ -1,0 +1,5 @@
+node_modules/
+*.log
+*.zip
+# local screenshot of a private desktop
+/image.png

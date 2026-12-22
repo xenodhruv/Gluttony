@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gluttony: free, open-source slither.io bot (Chrome extension and userscript)</title>
+<meta name="description" content="Gluttony is a free slither.io bot that plays by itself. It eats, hunts, cuts off and encircles snakes, escapes traps and respawns. Install it as a Chrome extension or Tampermonkey userscript.">
+<link rel="canonical" href="https://xenodhruv.github.io/Gluttony/">
+<link rel="icon" href="assets/logo.png" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gluttony: the slither.io bot that eats everything">
+<meta property="og:description" content="Free and open source. It eats, hunts and escapes by itself. You just watch.">
+<meta property="og:url" content="https://xenodhruv.github.io/Gluttony/">
+<meta property="og:image" content="https://xenodhruv.github.io/Gluttony/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Gluttony","alternateName":"Gluttony slither.io bot","applicationCategory":"BrowserApplication","operatingSystem":"Windows, macOS, Linux","url":"https://xenodhruv.github.io/Gluttony/","downloadUrl":"https://github.com/xenodhruv/Gluttony/releases/latest","license":"https://opensource.org/license/mit","description":"An autonomous slither.io bot that eats, hunts and escapes by itself.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root { color-scheme: dark; --bg: #0b0a0f; --line: #29252f; --text: #f3eee9; --dim: #a9a1a8; --hot: #ff5a2a; --gold: #ffd166; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Figtree, system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 56px 20px 72px; }
+h1, h2 { font-family: Unbounded, system-ui, sans-serif; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(32px, 7vw, 60px); margin: 0 0 14px; }
+h2 { font-size: 22px; margin: 64px 0 16px; }
+.brand { display: flex; align-items: center; gap: 12px; font: 800 17px Unbounded, system-ui, sans-serif; margin-bottom: 40px; }
+.brand img { width: 44px; height: 44px; }
+.lead { color: var(--dim); font-size: 19px; max-width: 38em; margin: 0 0 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+a { color: var(--gold); }
+a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.btn { padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); }
+.btn:hover { border-color: var(--hot); }
+.btn.main { background: var(--hot); border-color: var(--hot); color: #140604; }
+.shot { display: block; width: 100%; height: auto; margin-top: 44px; border-radius: 14px; border: 1px solid var(--line); }
+.cap { color: var(--dim); font-size: 15px; margin: 10px 0 0; }
+dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 36px; }
+dt { font-weight: 600; } dd { margin: 4px 0 0; color: var(--dim); }
+ol { padding-left: 22px; margin: 0; } li { margin: 6px 0; }
+code { background: #1b1821; border-radius: 5px; padding: 2px 6px; font-size: .9em; }
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="assets/logo.png" alt="">Gluttony</div>
+  <h1>The slither.io bot that eats everything.</h1>
+  <p class="lead">Gluttony plays slither.io by itself. It sweeps up dead snakes, hunts live ones, slips out of traps and respawns. Free, open source, and you never touch the mouse.</p>
+  <div class="cta">
+    <a class="btn main" href="https://github.com/xenodhruv/Gluttony/releases/latest/download/gluttony-extension.zip">Download the Chrome extension</a>
+    <a class="btn" href="https://github.com/xenodhruv/Gluttony/raw/main/dist/gluttony.user.js">Install the userscript</a>
+    <a class="btn" href="https://github.com/xenodhruv/Gluttony">View on GitHub</a>
+  </div>
+  <img class="shot" src="assets/gameplay.webp" width="800" height="450" alt="Gluttony, a slither.io bot, playing on a public server with its overlay showing planned moves">
+  <p class="cap">A real game on a public server. The lines are the bot's plan. Other players' names are hidden.</p>
+
+  <h2>How to install it</h2>
+  <ol>
+    <li>Download the zip above and unzip it somewhere it can stay.</li>
+    <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong>.</li>
+    <li>Click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+    <li>Open <a href="http://slither.com/io">slither.com/io</a> and press <strong>Play</strong>. The bot takes over.</li>
+  </ol>
+
+  <h2>What it does</h2>
+  <dl>
+    <div><dt>Eats</dt><dd>Plans a path through the actual pellets and sweeps whole trails, even in a crowd.</dd></div>
+    <div><dt>Hunts</dt><dd>Picks the snake worth most, cuts across its nose or coils around it.</dd></div>
+    <div><dt>Escapes</dt><dd>Always tracks the last moment it can still get out, and boosts when it must.</dd></div>
+    <div><dt>Reads the map</dt><dd>Uses the minimap to find lone big snakes and busy areas.</dd></div>
+    <div><dt>Reads enemies</dt><dd>Learns how each snake moves and how aggressive it is.</dd></div>
+    <div><dt>Learns</dt><dd>Tries different play styles and keeps the ones that score on your servers.</dd></div>
+  </dl>
+
+  <footer>MIT licensed. Made by <a href="https://github.com/xenodhruv">xenodhruv</a>. A fan project, not affiliated with slither.io. <a href="https://github.com/xenodhruv/Gluttony/blob/main/docs/how-it-works.md">How it works</a></footer>
+</main>
+</body>
+</html>
