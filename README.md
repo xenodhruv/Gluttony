@@ -32,7 +32,7 @@
 | `V` | overlay on / off |
 | `R` | auto-respawn on / off |
 
-Your snake is called Gluttony by default. Type any other name before you press Play and it will be remembered.
+Your snake is called Gluttony and wears molten orange by default. Type any other name, or pick or build any other skin in the game's own menu, and yours is kept. Between games, press `R` first so it doesn't respawn while you choose.
 
 ## What it can do
 

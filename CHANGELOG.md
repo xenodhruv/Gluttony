@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-23
+- Your snake wears a molten orange skin that matches the logo, unless you pick or build your own.
+- The bot no longer mistakes the skin preview for a game, and does not respawn while you choose.
+
 ## 1.5.0 - 2026-12-23
 First public release.
 - Named **Gluttony**: new logo, icons, docs and landing page. Plays exactly like 1.4.0.

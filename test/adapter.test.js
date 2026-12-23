@@ -8,7 +8,7 @@ function page() {
   let now = 0, frame = null; const keys = [], made = [];
   const g = {
     performance: { now: () => now }, requestAnimationFrame: (f) => { frame = f; }, console, Math, JSON, Object, Array, Map, isFinite,
-    localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = String(v); } },
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     document: { createElement: () => { const e = el(); made.push(e); return e; }, body: { append() {} } }, addEventListener: (_, f) => keys.push(f), innerWidth: 1280, innerHeight: 800,
     nick: { value: '' }, slithers: [], foods: [], foods_c: 0, preys: [], grd: 32550, flux_grd: 12000, fpsls: [], fmlts: [], gsc: 0.9, mc: el(), mamu: 0.033, spangdv: 4.8, default_msl: 42, view_xx: 0, view_yy: 0,
     playing: true, want_play: false, connecting: false, dead_mtm: -1, rank: 5, slither_count: 100, timeObj: { now: () => now }, last_ping_mtm: 0, wfpr: false, acc: 0, plays: 0,
@@ -34,4 +34,10 @@ store['slitherBot.v1'] = '{"best":12,"games":[]}'; p = page(); p.run(200); asser
 // the name box: ours by default, the player's own once they change it, and empty stays empty
 delete store['slitherBot.v1']; p = page(); assert.strictEqual(p.g.nick.value, 'Gluttony');
 for (const name of ['Sir Hiss', '']) { p.g.nick.value = name; p.run(200); p.g.slither.dead = true; p.run(6000); p.run(200); p = page(); assert.strictEqual(p.g.nick.value, name, 'the player name is kept'); }
+// the skin: ours only when the player has none, and the bot keeps still while one is being picked
+assert.strictEqual(store.snakercv, '37'); store.snakercv = '5'; page(); assert.strictEqual(store.snakercv, '5', 'a picked skin is kept');
+delete store.snakercv; store.want_custom_skin = '1'; page(); assert(!('snakercv' in store), 'a self-built skin is kept');
+p = page(); p.g.choosing_skin = true; p.run(500); assert(!p.g.__gluttony.status().alive, 'the preview is not a life');
+p.g.choosing_skin = false; p.run(200); p.g.slither.dead = true; p.run(200); p.g.playing = false; p.g.choosing_skin = true; p.run(8000); assert.strictEqual(p.g.plays, 0, 'no respawn while picking');
+p.g.choosing_skin = false; p.run(6000); assert(p.g.plays > 0, 'it respawns afterwards');
 console.log('ok');

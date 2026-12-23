@@ -1287,7 +1287,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SlitherLea
   if (window.__gluttony) return;
 
   const W = window, STORE = 'slitherBot.v1'; // the pre-rename key, so saved learning survives
-  const THINK_MS = 45;
+  const THINK_MS = 45, SKIN = '37'; // molten orange with a flame tag, to match the logo
   const brain = SlitherBrain.create(), base = Object.assign({}, brain.options);
   let learner = SlitherLearn.create(null);
   const S = {
@@ -1308,6 +1308,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SlitherLea
   };
 
   if (W.nick && W.nick.value === '') W.nick.value = S.name; // the game itself forgets names
+
+  // The game saves the skin a player picks in snakercv, or a self-built one in custom_skin.
+  // With neither it picks one at random, so that is the only time ours is used.
+  try { if (localStorage.getItem('snakercv') === null && localStorage.getItem('want_custom_skin') !== '1') localStorage.setItem('snakercv', SKIN); } catch (e) { /* ignore */ }
 
   const NEEDED = ['slithers', 'foods', 'preys', 'grd', 'fpsls', 'fmlts', 'setAcceleration', 'gsc', 'mc', 'mamu', 'play_btn'];
   const missing = () => NEEDED.filter((k) => typeof W[k] === 'undefined');
@@ -1385,7 +1389,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SlitherLea
     requestAnimationFrame(tick);
     const now = performance.now();
     try {
-      const live = W.playing && W.slither && !W.slither.dead && W.slither.pts.length > 1;
+      const picking = W.choosing_skin; // the skin preview looks like a game but is not one
+      const live = !picking && W.playing && W.slither && !W.slither.dead && W.slither.pts.length > 1;
       if (live && !S.alive) { S.alive = true; S.born = now; S.peak = 0; S.kills = 0; S.bestRank = 0; newLife(); }
       if (!live && S.alive) lifeEnded();
       if (live) {
@@ -1411,7 +1416,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SlitherLea
             W.setAcceleration(d.boost ? 1 : 0);
           }
         }
-      } else if (S.on && S.respawn && S.games.length && S.endedAt && now - S.endedAt > 5000
+      } else if (!picking && S.on && S.respawn && S.games.length && S.endedAt && now - S.endedAt > 5000
         && !W.want_play && !W.connecting && W.dead_mtm === -1) {
         S.endedAt = now; // retry every 5 s until we are back in
         W.play_btn.elem.onclick();
