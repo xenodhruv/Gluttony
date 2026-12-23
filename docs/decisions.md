@@ -9,6 +9,7 @@ Why Gluttony is the way it is, and what was tried and dropped.
 | **No dependencies** | Clone it in five years and it still builds. |
 | **Built files are committed** | The userscript installs straight from GitHub. CI checks they match `src/`. |
 | **Reads the page, never the network** | It steers through the same variables a mouse sets. No game code is copied here. |
+| **The panel speaks to players** | The first one was a debug readout. Players want to know what it is doing, how to take over and how to hide it. Everything else lives behind X-ray view. |
 | **Learning is small** | Four styles and a running score each. A life is one noisy number, so anything finer would learn noise. |
 | **MIT** | Anyone can use, fork and learn from it. |
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 - 2026-12-23
+A new look, made for players.
+- Friendly panel with clickable buttons: what the bot is doing in plain words, a big "Let me drive" button, levels, tips and pop-ups.
+- Choose how it plays: Auto, Greedy, Careful or Hunter.
+- One smooth glowing line instead of a tangle. The full view is still there: press `X`.
+- After a game there is a countdown, and it waits while you type a name or press "Stay here".
+
 ## 1.5.1 - 2026-12-23
 - Your snake wears a molten orange skin that matches the logo, unless you pick or build your own.
 - The bot no longer mistakes the skin preview for a game, and does not respawn while you choose.

@@ -8,11 +8,12 @@ Gluttony is a **search-based** slither.io bot. There is no neural network and no
 | --- | --- |
 | `src/brain.js` | All decisions. Knows nothing about the page, so it also runs in the simulator. |
 | `src/learn.js` | Picks a play style for each life and learns which ones score. |
-| `src/adapter.js` | The only file that touches the game: reads its variables, steers, draws the overlay. |
+| `src/hud.js` | The panel, its buttons and the pop-ups. Shows what it is given, decides nothing. |
+| `src/adapter.js` | The only file that touches the game: reads its variables, steers, draws over it. |
 | `sim/` | An offline arena with the live game's movement formulas, and a benchmark. |
 | `build.js` | Joins `src/` into `extension/bot.js` and `dist/gluttony.user.js`. |
 
-If a game update breaks the bot, the on-screen panel lists the missing variables, and the fix belongs in `src/adapter.js`.
+If a game update breaks the bot, the panel lists the missing variables, and the fix belongs in `src/adapter.js`.
 
 ## One decision
 
@@ -36,7 +37,13 @@ It actively chases between 60 and 120 segments (about 1,000 to 2,600 points). Sm
 
 ## Learning
 
-Each life is played in one of four styles: balanced, greedy, careful or hunter. Styles that score better on *your* servers get picked more often. It needs dozens of games to mean anything. Lives where you took the wheel don't count. Everything stays in your browser's local storage.
+Each life is played in one of four styles: balanced, greedy, careful or hunter. Styles that score better on *your* servers get picked more often, unless the player pins one in the panel. It needs dozens of games to mean anything. Lives where you took the wheel or switched style halfway don't count. Everything stays in your browser's local storage.
+
+## What you see on screen
+
+By default, only what a player needs: a glowing line for the plan (orange when boosting), a red ring on the prey, a red **!** on snakes that are after us.
+
+`X` turns on **X-ray view**, for the curious and for debugging. Thin lines are the moves it is weighing, red ones being deadly. Green or yellow is the chosen one, pink the planned meal. Other snakes show their most likely move and how they behave: `attacker` (red), `neutral` (orange), `calm` (blue). The bottom line has its mode, risk, style, ping and thinking time.
 
 ## The world it sees
 

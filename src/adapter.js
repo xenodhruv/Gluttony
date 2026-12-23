@@ -1,18 +1,18 @@
 /*
  * Connects SlitherBrain to the live page: reads the game's page variables,
  * steers through the same mouse/boost variables a player's input sets, and
- * draws the HUD. Everything that depends on the game client is in this file.
+ * draws over the game. The panel itself is in hud.js. Everything that depends on the game client is in this file.
  */
 (function () {
   'use strict';
   if (window.__gluttony) return;
 
   const W = window, STORE = 'slitherBot.v1'; // the pre-rename key, so saved learning survives
-  const THINK_MS = 45, SKIN = '37'; // molten orange with a flame tag, to match the logo
+  const THINK_MS = 45, RESPAWN_MS = 6000, SKIN = '37'; // molten orange with a flame tag, to match the logo
   const brain = SlitherBrain.create(), base = Object.assign({}, brain.options);
   let learner = SlitherLearn.create(null);
   const S = {
-    on: true, draw: true, respawn: true, last: null, err: null, rtt: 100, lastThink: 0,
+    on: true, draw: true, xray: false, respawn: true, mini: false, mood: 'auto', hold: false, last: null, err: null, rtt: 100, lastThink: 0,
     name: 'Gluttony', // what the name box starts with; becomes whatever the player last used, even empty
     alive: false, born: 0, peak: 0, kills: 0, endedAt: 0, thinkMs: 0, games: [], best: 0, bestRank: 0,
     style: 'balanced', fair: false, boostMs: 0, fastMs: 0, topSp: 0, modes: {}, // how it spends its time, for tuning
@@ -20,12 +20,13 @@
   };
   try {
     const o = JSON.parse(localStorage.getItem(STORE) || '{}');
-    for (const k of ['on', 'draw', 'respawn']) if (typeof o[k] === 'boolean') S[k] = o[k];
+    for (const k of ['on', 'draw', 'xray', 'respawn', 'mini']) if (typeof o[k] === 'boolean') S[k] = o[k];
+    if (o.mood in SlitherLearn.STYLES) S.mood = o.mood;
     if (typeof o.name === 'string') S.name = o.name;
     S.best = +o.best || 0; learner = SlitherLearn.create(o.learn); S.games = Array.isArray(o.games) ? o.games.slice(-50) : [];
   } catch (e) { /* storage unavailable: run with defaults */ }
   const save = () => {
-    try { localStorage.setItem(STORE, JSON.stringify({ on: S.on, draw: S.draw, respawn: S.respawn, name: S.name, best: S.best, games: S.games, learn: learner.save() })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ on: S.on, draw: S.draw, xray: S.xray, respawn: S.respawn, mini: S.mini, mood: S.mood, name: S.name, best: S.best, games: S.games, learn: learner.save() })); } catch (e) { /* ignore */ }
   };
 
   if (W.nick && W.nick.value === '') W.nick.value = S.name; // the game itself forgets names
@@ -90,7 +91,7 @@
   }
 
   function newLife() {
-    S.fair = S.on; S.style = learner.pick();
+    S.fair = S.on; S.hold = false; S.style = S.mood === 'auto' ? learner.pick() : S.mood;
     Object.assign(brain.options, base, SlitherLearn.STYLES[S.style]);
     brain.reset();
     if (W.nick && typeof W.nick.value === 'string' && W.nick.value !== S.name) { S.name = W.nick.value; save(); }
@@ -98,6 +99,8 @@
 
   function lifeEnded() {
     S.alive = false; S.endedAt = performance.now();
+    const bits = [`${GluttonyHud.num(S.peak)} points`, `${S.kills} snake${S.kills === 1 ? '' : 's'} beaten`]; if (S.bestRank) bits.push(`best rank ${S.bestRank}`);
+    hud.pop(S.peak > S.best && S.best ? 'New record!' : S.peak < 500 ? 'Ouch!' : 'Good run!', bits.join(', '));
     S.games.push({ score: S.peak, kills: S.kills, secs: Math.round((S.endedAt - S.born) / 1000), rank: S.bestRank, style: S.style });
     if (S.fair) learner.record(S.style, S.peak); // only lives the bot played start to end
     S.games = S.games.slice(-50);
@@ -106,19 +109,30 @@
     S.last = null; brain.reset(); save();
   }
 
+  const waiting4game = () => S.on && S.respawn && !S.hold && S.games.length && S.endedAt;
+
+  // Small celebrations. A rank only counts once the snake is big enough to have earned it.
+  function cheer() {
+    const lv = GluttonyHud.levelOf(S.peak), names = GluttonyHud.LEVELS;
+    if (lv > S.level) { S.level = lv; if (lv > 1) hud.pop(`${names[lv][1]}!`, `Level up at ${GluttonyHud.num(names[lv][0])} points`); }
+    const step = W.rank === 1 ? 1 : W.rank <= 3 ? 3 : W.rank <= 10 ? 10 : 11;
+    if (W.rank > 0 && step < S.podium && S.peak > 800) { S.podium = step; hud.pop(step === 1 ? 'Number 1!' : `Top ${step}!`, step === 1 ? 'You rule this server' : 'Climbing the leaderboard'); }
+  }
+
   function tick() {
     requestAnimationFrame(tick);
     const now = performance.now();
     try {
       const picking = W.choosing_skin; // the skin preview looks like a game but is not one
       const live = !picking && W.playing && W.slither && !W.slither.dead && W.slither.pts.length > 1;
-      if (live && !S.alive) { S.alive = true; S.born = now; S.peak = 0; S.kills = 0; S.bestRank = 0; newLife(); }
+      if (live && !S.alive) { S.alive = true; S.born = now; S.peak = 0; S.kills = 0; S.bestRank = 0; S.level = 0; S.podium = 11; newLife(); }
       if (!live && S.alive) lifeEnded();
       if (live) {
         trackPing();
         S.peak = Math.max(S.peak, scoreOf(W.slither));
-        S.kills = Math.max(S.kills, W.slither.kill_count || 0);
+        const kills = W.slither.kill_count || 0; if (kills > S.kills) { S.kills = kills; hud.pop('Gulp!', kills === 1 ? 'First snake beaten' : `${kills} snakes beaten`); }
         if (W.rank > 0) S.bestRank = S.bestRank ? Math.min(S.bestRank, W.rank) : W.rank;
+        cheer();
         if (!S.on) S.fair = false;
         if (S.on) {
           grab();
@@ -137,7 +151,7 @@
             W.setAcceleration(d.boost ? 1 : 0);
           }
         }
-      } else if (!picking && S.on && S.respawn && S.games.length && S.endedAt && now - S.endedAt > 5000
+      } else if (!picking && waiting4game() && now - S.endedAt > RESPAWN_MS
         && !W.want_play && !W.connecting && W.dead_mtm === -1) {
         S.endedAt = now; // retry every 5 s until we are back in
         W.play_btn.elem.onclick();
@@ -147,55 +161,111 @@
       if (!S.err) console.error('[gluttony]', e);
       S.err = String(e && e.message || e);
     }
-    if (now - lastHud > 200) { lastHud = now; hud(); }
+    if (now - lastHud > 200) { lastHud = now; refresh(); }
     paint();
   }
 
-  // ---- HUD ----------------------------------------------------------------
+  // ---- panel and keys -----------------------------------------------------
   let lastHud = 0;
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:12px;top:12px;z-index:2147483000;padding:9px 12px;border-radius:8px;'
-    + 'background:rgba(10,14,20,.78);color:#dfe7f2;font:12px/1.5 Consolas,Menlo,monospace;white-space:pre;pointer-events:none';
   const cv = document.createElement('canvas');
   cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2147482999;pointer-events:none';
-  document.body.append(cv, box);
+  document.body.append(cv);
 
-  function hud() {
-    const bad = missing(), L = [];
-    L.push(`GLUTTONY  ${S.on ? 'ON' : 'OFF'}`);
-    if (bad.length) L.push('game changed, missing: ' + bad.join(', '));
-    if (S.err) L.push('error: ' + S.err);
-    if (S.alive) {
-      const d = S.last;
-      L.push(`score  ${scoreOf(W.slither)}   rank ${W.rank || '-'}/${W.slither_count || '-'}`);
-      L.push(`kills  ${S.kills}   alive ${Math.round((performance.now() - S.born) / 1000)}s`);
-      if (S.on && d) L.push(`${d.mode}${d.boost ? ' +boost' : ''}   risk ${Math.round(d.risk * 100)}%`);
-      L.push(`ping ${Math.round(S.rtt)}ms  think ${S.thinkMs.toFixed(1)}ms`);
-    } else L.push(S.games.length ? 'respawning...' : 'press Play to start');
-    L.push(`best   ${Math.max(S.best, S.peak)}   games ${learner.games()}`);
-    const fav = learner.favourite();
-    L.push(`style  ${S.style}${fav ? `   (best so far: ${fav} ~${learner.typical(fav)})` : '   (learning which works)'}`);
-    L.push(`[T] bot  [V] overlay  [R] respawn ${S.respawn ? 'on' : 'off'}`);
-    box.textContent = L.join('\n');
+  function act(what) {
+    if (what === 'drive') {
+      S.on = !S.on; if (!S.on) release();
+      if (S.alive) hud.pop(S.on ? 'Gluttony is driving' : 'You are driving!', S.on ? 'Press T to take over again' : 'Mouse steers, hold click to boost. T gives it back');
+    } else if (what === 'line') S.draw = !S.draw;
+    else if (what === 'xray') { S.xray = !S.xray; if (S.xray) S.draw = true; }
+    else if (what === 'replay') { S.respawn = !S.respawn; if (S.respawn) S.hold = false; }
+    else if (what === 'hide') S.mini = !S.mini;
+    else if (what === 'stay') S.hold = true;
+    else if (what === 'play') { if (!W.playing && !W.want_play && !W.connecting && W.dead_mtm === -1) W.play_btn.elem.onclick(); }
+    else if (what.startsWith('mood:')) {
+      S.mood = what.slice(5);
+      if (S.alive && S.mood !== 'auto' && S.mood !== S.style) { // takes effect now; a life in two styles teaches nothing
+        S.style = S.mood; S.fair = false; Object.assign(brain.options, base, SlitherLearn.STYLES[S.style]);
+      }
+    }
+    save(); refresh();
+  }
+  const hud = GluttonyHud.create(document, GLUTTONY_LOGO, act);
+
+  const nameOf = (id) => { for (const o of W.slithers) if (o.id === id) return String(o.nk || '').trim().slice(0, 20); return ''; };
+  function refresh() {
+    const bad = missing(), d = S.last, now = performance.now(), g = d && d.debug.goal;
+    hud.show({
+      now, alive: S.alive, on: S.on, picking: !!W.choosing_skin, joining: !!(W.want_play || W.connecting), first: !S.games.length,
+      wait: !S.alive && waiting4game() ? Math.max(1, Math.ceil((RESPAWN_MS - (now - S.endedAt)) / 1000)) : null,
+      error: bad.length ? 'The game was updated and I need a fix. Check GitHub for a new version. (Missing: ' + bad.join(', ') + ')' : S.err ? 'Try reloading the page. (' + S.err + ')' : '',
+      mode: d && d.mode, prey: g && g.prey ? nameOf(g.id) : '',
+      score: S.alive ? scoreOf(W.slither) : 0, rank: W.rank, of: W.slither_count, bestRank: S.bestRank, kills: S.kills, best: Math.max(S.best, S.peak),
+      mood: S.mood, line: S.draw, xray: S.xray, replay: S.respawn, mini: S.mini,
+    });
   }
 
+  addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (t && /^(INPUT|TEXTAREA)$/.test(t.tagName))) return;
+    const what = { t: 'drive', v: 'line', x: 'xray', r: 'replay', h: 'hide' }[e.key.toLowerCase()];
+    if (what) act(what);
+  });
+  // Someone typing a name between games is not ready yet.
+  if (W.nick && W.nick.addEventListener) W.nick.addEventListener('input', () => { if (!S.alive) S.hold = true; });
+
+  // ---- drawing over the game ----------------------------------------------
+  let trail = null; // the guide line, eased so it glides instead of twitching
   function paint() {
     const w = innerWidth, h = innerHeight;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const c = cv.getContext('2d'); c.clearRect(0, 0, w, h);
     const d = S.last;
-    if (!S.draw || !S.on || !S.alive || !d || !W.slither) return;
+    if (!S.draw || !S.on || !S.alive || !d || !W.slither) { trail = null; return; }
     // The game draws on a fixed-size canvas and stretches it to the window.
     const b = W.mc.getBoundingClientRect(), z = W.gsc * b.width / W.mc.width;
     const mx = b.left + b.width / 2, my = b.top + b.height / 2;
     const X = (x) => mx + (x - W.view_xx) * z, Y = (y) => my + (y - W.view_yy) * z;
+    const me = { x: W.slither.xx + W.slither.fx, y: W.slither.yy + W.slither.fy };
+    if (S.xray) xray(c, d, X, Y, me); else guide(c, d, X, Y, me);
+  }
+
+  // The everyday view: where we are going, whom we hunt, who is after us.
+  function guide(c, d, X, Y, me) {
+    const P = d.debug.path, n = P.X.length, g = d.debug.goal, beat = performance.now() / 1000;
+    if (!trail || trail.X.length !== n) trail = { X: Array.from(P.X), Y: Array.from(P.Y) };
+    for (let i = 0; i < n; i++) { trail.X[i] += (P.X[i] - trail.X[i]) * 0.18; trail.Y[i] += (P.Y[i] - trail.Y[i]) * 0.18; }
+    c.lineCap = c.lineJoin = 'round';
+    const rgb = d.boost ? '255,96,48' : '255,195,77';
+    const x = X(me.x), y = Y(me.y); let far = 40;
+    c.beginPath(); c.moveTo(x, y);
+    for (let i = 0; i < n; i++) { const u = X(trail.X[i]), v = Y(trail.Y[i]); c.lineTo(u, v); far = Math.max(far, Math.hypot(u - x, v - y)); }
+    for (const [lw, a] of [[16, 0.13], [9, 0.22], [4, 0.95]]) { // soft glow, bright core, fading with distance
+      const f = c.createRadialGradient(x, y, 0, x, y, far);
+      f.addColorStop(0, `rgba(${rgb},${a})`); f.addColorStop(0.5, `rgba(${rgb},${a * 0.8})`); f.addColorStop(1, `rgba(${rgb},0)`);
+      c.strokeStyle = f; c.lineWidth = lw; c.stroke();
+    }
+    const tag = (text, tx, ty) => { c.font = '800 13px "Segoe UI",system-ui,sans-serif'; c.lineWidth = 4; c.strokeStyle = 'rgba(20,5,8,.85)'; c.strokeText(text, tx, ty); c.fillStyle = '#ff6a5c'; c.fillText(text, tx, ty); };
+    if (g && g.prey) for (const o of W.slithers) if (o.id === g.id) {
+      const px = X(o.xx + o.fx), py = Y(o.yy + o.fy), r = 30 + 3 * Math.sin(beat * 6);
+      c.strokeStyle = '#ff4438'; c.lineWidth = 4;
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(px, py, r, beat + i * 1.571, beat + i * 1.571 + 1); c.stroke(); }
+      tag('PREY', px + r + 8, py + 5);
+    }
+    for (const e of d.debug.enemies) if (e.aggr > 0.65 && e.nature && e.nature.seen > 1.5 && !(g && g.prey && g.id === e.s.id) && Math.hypot(e.s.x - me.x, e.s.y - me.y) < 700) {
+      const ex = X(e.s.x), ey = Y(e.s.y) - 34;
+      c.beginPath(); c.arc(ex, ey, 11, 0, 7); c.fillStyle = '#ff4438'; c.fill();
+      c.font = '900 16px "Segoe UI",system-ui,sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('!', ex, ey + 6); c.textAlign = 'left';
+    }
+  }
+
+  // Everything the bot considers, for the curious and for debugging.
+  function xray(c, d, X, Y, me) {
     const line = (xs, ys, col, lw, from) => { // from: the head it belongs to
       if (!xs || !xs.length) return;
       c.beginPath(); c.moveTo(X(from.x), Y(from.y));
       for (let i = 0; i < xs.length; i++) c.lineTo(X(xs[i]), Y(ys[i]));
       c.strokeStyle = col; c.lineWidth = lw; c.stroke();
     };
-    const me = { x: W.slither.xx + W.slither.fx, y: W.slither.yy + W.slither.fy };
     const g0 = d.debug.goal;
     for (const q of d.debug.cands) line(q.X, q.Y, q.risk > 0.5 ? 'rgba(255,70,70,.22)' : 'rgba(90,220,130,.16)', 1, me);
     c.font = '11px Consolas,Menlo,monospace';
@@ -214,17 +284,8 @@
     line(d.debug.path.X, d.debug.path.Y, d.boost ? '#ffe14d' : '#6df2a0', 3, me);
     const g = d.debug.goal;
     c.beginPath(); c.arc(X(g.x), Y(g.y), 10, 0, 7); c.strokeStyle = '#6cc8ff'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(253,241,227,.8)'; c.fillText(`${d.mode}  risk ${Math.round(d.risk * 100)}%  style ${S.style}  ping ${Math.round(S.rtt)}ms  think ${S.thinkMs.toFixed(1)}ms`, 300, innerHeight - 14);
   }
-
-  addEventListener('keydown', (e) => {
-    const t = e.target;
-    if (e.ctrlKey || e.altKey || e.metaKey || (t && /^(INPUT|TEXTAREA)$/.test(t.tagName))) return;
-    const k = e.key.toLowerCase();
-    if (k === 't') { S.on = !S.on; if (!S.on) release(); } else if (k === 'v') S.draw = !S.draw;
-    else if (k === 'r') S.respawn = !S.respawn;
-    else return;
-    save(); hud();
-  });
 
   W.__gluttony = {
     state: S, brain, missing,

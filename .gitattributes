@@ -3,3 +3,4 @@
 *.gif binary
 extension/bot.js linguist-generated=true
 dist/** linguist-generated=true
+*.webp binary
